@@ -17,11 +17,18 @@ Context.Context.line_just = 60 # should fit for everything on 80x26
 def options(opt):
 	opt.load('reconfigure compiler_optimizations compiler_cxx compiler_c clang_compilation_database strip_on_install msdev msvs subproject')
 
+	opt.add_option('-8', '--64bits', action = 'store_true', dest = 'ALLOW64', default = False,
+		help = 'build 64-bit code (realice does not run it yet) [default: %(default)s]')
+
 	opt.add_subproject('source/cgame')
 	opt.add_subproject('source/fgame')
 
 def configure(conf):
-	conf.load('fwgslib reconfigure compiler_optimizations compiler_c compiler_cxx subproject clang_compilation_database enforce_pic')
+	conf.load('fwgslib reconfigure compiler_optimizations compiler_c compiler_cxx subproject clang_compilation_database enforce_pic force_32bit')
+
+	# the game libraries share structures with the engine (realice), which is 32-bit
+	if not conf.options.ALLOW64:
+		conf.force_32bit()
 
 	enforce_pic = True # modern defaults
 	conf.check_pic(enforce_pic)
