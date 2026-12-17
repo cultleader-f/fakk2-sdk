@@ -9,3 +9,9 @@ waf3-*
 
 # clangd
 .cache
+
+#msvc
+.vs/
+Debug/
+Release/
+*.vcxproj.user
