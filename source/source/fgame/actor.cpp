@@ -10102,9 +10102,9 @@ void Actor::SetActorFlag( int flag, qboolean flag_value )
 	}
 
 	if( flag_value )
-		*flags |= 1 << flag;
+		*flags |= 1u << ( flag % 32 );
 	else
-		*flags &= ~( 1 << flag );
+		*flags &= ~( 1u << ( flag % 32 ));
 }
 
 qboolean Actor::GetActorFlag( int flag )
@@ -10133,7 +10133,10 @@ qboolean Actor::GetActorFlag( int flag )
 		return false;
 	}
 
-	if( *flags & ( 1 << flag ))
+	// The bit within the word: shifting by the whole flag number is undefined
+	// for flags 32 and up, and the optimizer drops such tests where it inlines
+	// this (Pain and Killed lost their ACTOR_FLAG_ALLOWED_TO_KILL check).
+	if( *flags & ( 1u << ( flag % 32 )))
 		return true;
 	else
 		return false;
