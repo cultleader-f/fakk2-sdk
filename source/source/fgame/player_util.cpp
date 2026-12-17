@@ -415,7 +415,7 @@ void Player::SpawnEntity( Event *ev )
 
 	if( !checkInheritance( &Entity::ClassInfo, cls ))
 	{
-		ev->Error( "%s is not a valid Entity", name );
+		ev->Error( "%s is not a valid Entity", name.c_str() );
 		return;
 	}
 

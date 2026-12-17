@@ -3162,7 +3162,7 @@ qboolean Player::checkuseweapon( Conditional &condition )
 	if( !str::icmp( parm, "ERROR" ))
 	{
 		if( weap )
-			warning( "Player::checkuseweapon", "%s does not have a valid RAISE_WEAPON state\n", weap->item_name );
+			warning( "Player::checkuseweapon", "%s does not have a valid RAISE_WEAPON state\n", weap->item_name.c_str() );
 		else
 			warning( "Player::checkuseweapon", "New Active weapon does not exist\n" );
 
@@ -9821,7 +9821,7 @@ void Player::ActivateDualWeapons( Event *ev )
 		// Check to see if player has the weapon
 		if( !weapon )
 		{
-			warning( "Player::ActivateDualWeapons", "Player does not have weapon %s", dw->name );
+			warning( "Player::ActivateDualWeapons", "Player does not have weapon %s", dw->name.c_str() );
 			return;
 		}
 

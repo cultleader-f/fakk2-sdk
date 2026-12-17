@@ -680,7 +680,7 @@ void Trigger::TriggerStuff( Event *ev )
 			}
 			else
 			{
-				gi.centerprintf( activator->edict, "You need the %s", item->getName());
+				gi.centerprintf( activator->edict, "You need the %s", item->getName().c_str());
 			}
 			delete item;
 			return;

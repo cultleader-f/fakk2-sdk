@@ -1634,7 +1634,7 @@ void ScriptSlave::UseFunc( Event *ev )
 			item->CancelEventsOfType( EV_Item_DropToFloor );
 			item->CancelEventsOfType( EV_Remove );
 			item->ProcessPendingEvents();
-			gi.centerprintf( other->edict, "You need the %s", item->getName());
+			gi.centerprintf( other->edict, "You need the %s", item->getName().c_str());
 			delete item;
 			return;
 		}
