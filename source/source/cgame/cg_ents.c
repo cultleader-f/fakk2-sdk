@@ -690,8 +690,10 @@ void CG_CalcEntityLerpPositions( centity_t *cent )
 	{
 		if( cent->currentState.number == cg.snap->ps.clientNum )
 		{
-			// if the player, take position from prediction
+			// if the player, take position from prediction, less the step
+			// height not covered yet (cg_stepsmooth)
 			VectorCopy( cg.predicted_player_state.origin, cent->lerpOrigin );
+			cent->lerpOrigin[ 2 ] -= cg.stepOffset;
 			for( i = 0; i < 3; i++ )
 			{
 				cent->lerpAngles[i] = LerpAngle( cent->currentState.angles[i], cent->nextState.angles[i], f );

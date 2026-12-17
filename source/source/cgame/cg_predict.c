@@ -470,9 +470,74 @@ We detect prediction errors and allow them to be decayed off over several frames
 to ease the jerk.
 =================
 */
+/*
+=================
+Stair step smoothing
+
+The movement code moves the player up or down a step at once and sets
+pm->stepped ("made a non-smooth step that can be smoothed"). The player
+model and the view are drawn cg.stepOffset below the predicted origin, and
+that offset goes linearly to 0 over cg_steptime ms (cg_stepsmooth 1).
+A step during a smoothing adds to what is left of it.
+=================
+*/
+#define MAX_STEP_CHANGE 32.0f
+
+// the part of the last step not covered yet
+static float CG_StepRemaining( void )
+{
+	int elapsed;
+
+	elapsed = cg.time - cg.stepTime;
+	if( cg_steptime->integer <= 0 || elapsed >= cg_steptime->integer )
+	{
+		return 0.0f;
+	}
+	if( elapsed <= 0 )
+	{
+		return cg.stepChange;
+	}
+	return cg.stepChange * ( 1.0f - (float)elapsed / cg_steptime->integer );
+}
+
+static void CG_AddStepChange( float delta )
+{
+	float total;
+
+	if( !cg_stepsmooth->integer || cg_steptime->integer <= 0 || fabs( delta ) < 1.0f )
+	{
+		return;
+	}
+
+	total = CG_StepRemaining() + delta;
+	if( total > MAX_STEP_CHANGE )
+	{
+		total = MAX_STEP_CHANGE;
+	}
+	else if( total < -MAX_STEP_CHANGE )
+	{
+		total = -MAX_STEP_CHANGE;
+	}
+	cg.stepChange = total;
+	cg.stepTime = cg.time;
+}
+
+// once a frame, before the view and the player model use cg.stepOffset
+void CG_UpdateStepSmoothing( void )
+{
+	if( !cg_stepsmooth->integer )
+	{
+		cg.stepChange = 0;
+		cg.stepOffset = 0;
+		return;
+	}
+	cg.stepOffset = CG_StepRemaining();
+}
+
 void CG_PredictPlayerState( void )
 {
 	int           cmdNum, current;
+	float         stepZ;
 	playerState_t oldPlayerState;
 	qboolean      moved;
 	usercmd_t     oldestCmd;
@@ -659,7 +724,18 @@ void CG_PredictPlayerState( void )
 			cg_pmove.cmd.rightmove = 0;
 		}
 
+		// the movement code sets stepped and never clears it: the game clears
+		// its pmove_t before each move, do the same here
+		cg_pmove.stepped = qfalse;
+		stepZ = cg_pmove.ps->origin[ 2 ];
+
 		Pmove( &cg_pmove );
+
+		// a move not predicted last frame that went up or down a step
+		if( cg_pmove.stepped && cg_pmove.cmd.serverTime > oldPlayerState.commandTime )
+		{
+			CG_AddStepChange( cg_pmove.ps->origin[ 2 ] - stepZ );
+		}
 
 		moved = qtrue;
 

@@ -436,6 +436,7 @@ typedef struct
 
 	float         stepChange;                          // for stair up smoothing
 	int           stepTime;
+	float         stepOffset;                          // the step height not covered yet: drawn below the predicted origin
 
 	float         duckChange;                          // for duck viewheight smoothing
 	int           duckTime;
@@ -646,6 +647,8 @@ extern cvar_t             *cg_debugAnimWatch;
 extern cvar_t             *cg_errorDecay;
 extern cvar_t             *cg_nopredict;
 extern cvar_t             *cg_showmiss;
+extern cvar_t             *cg_stepsmooth;
+extern cvar_t             *cg_steptime;
 extern cvar_t             *cg_addMarks;
 extern cvar_t             *cg_viewsize;
 extern cvar_t             *cg_3rd_person;
@@ -759,6 +762,7 @@ void CG_BuildSolidList( void );
 int CG_PointContents( const vec3_t point, int passEntityNum );
 void CG_Trace( trace_t *result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int skipNumber, int mask, qboolean cylinder, qboolean cliptoentities, const char *description );
 void CG_PredictPlayerState( void );
+void CG_UpdateStepSmoothing( void );
 
 
 //

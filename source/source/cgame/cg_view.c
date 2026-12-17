@@ -490,6 +490,10 @@ static int CG_CalcViewValues( void )
 	VectorCopy( ps->origin, cg.refdef.vieworg );
 	VectorCopy( ps->viewangles, cg.refdefViewAngles );
 
+	// the view follows the player model down the step smoothing
+	CG_UpdateStepSmoothing();
+	cg.refdef.vieworg[ 2 ] -= cg.stepOffset;
+
 	// add error decay
 	if( cg_errorDecay->value > 0 )
 	{
