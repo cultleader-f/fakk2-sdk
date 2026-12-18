@@ -156,6 +156,13 @@ cvar_t    *cg_camerascale;
 cvar_t    *cg_cameraverticaldisplacement;
 cvar_t    *cg_traceinfo;
 cvar_t    *cg_shadows;
+/* r_shadowFade: registered read-only as 1 by renderers that fade projected
+ * shadows (cg_shadows 3) themselves; then the shadow fade must not go into
+ * the model's shaderRGBA[3], which models with alphaGen entity shaders also
+ * use. Original renderers don't have it (it reads 0 here) and still need the
+ * fade written there. cg_shadowFadeParms gives such a renderer this game's
+ * fade: "<start above origin> <trace length> <alpha scale>". */
+cvar_t    *cg_rendererShadowFade;
 cvar_t    *developer;
 
 /*
@@ -194,6 +201,9 @@ void CG_RegisterCvars( void )
 	cg_debugFootsteps = cgi.Cvar_Get( "cg_debugfootsteps", "0", CVAR_CHEAT );
 
 	cg_shadows = cgi.Cvar_Get( "cg_shadows", "1", 0 );
+	cg_rendererShadowFade = cgi.Cvar_Get( "r_shadowFade", "0", 0 );
+	cgi.Cvar_Get( "cg_shadowFadeParms", "0 96 0.8", 0 );
+	cgi.Cvar_Set( "cg_shadowFadeParms", "0 96 0.8" ); /* CG_EntityShadow: SHADOW_DISTANCE 96, alpha 0.8 */
 	developer = cgi.Cvar_Get( "developer", "0", 0 );
 
 	// see if we are also running the server on this machine

@@ -663,6 +663,7 @@ extern cvar_t             *cg_cameradist;
 extern cvar_t             *cg_cameraverticaldisplacement;
 extern cvar_t             *cg_camerascale;
 extern cvar_t             *cg_shadows;
+extern cvar_t             *cg_rendererShadowFade;
 extern cvar_t             *cg_hidetempmodels;
 extern cvar_t             *cg_traceinfo;
 extern cvar_t             *cg_debugFootsteps;

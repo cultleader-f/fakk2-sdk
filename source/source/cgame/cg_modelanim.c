@@ -439,7 +439,11 @@ qboolean CG_EntityShadow( centity_t *cent, refEntity_t *model )
 
 	if(( cg_shadows->integer == 3 ) && ( model->renderfx & RF_SHADOW_PRECISE ))
 	{
-		if( model->shaderRGBA[ 3 ] == 255 )
+		// The original fades the shadow through the model's own alpha, so
+		// models whose shaders use alphaGen entity turned ~80% transparent.
+		// A renderer with r_shadowFade fades the shadow draw itself
+		// (see cg_main.c); only the original one still gets it written here.
+		if( !cg_rendererShadowFade->integer && ( model->shaderRGBA[ 3 ] == 255 ))
 		{
 			model->shaderRGBA[ 3 ] = alpha * 255;
 		}
