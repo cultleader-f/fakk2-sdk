@@ -306,7 +306,7 @@ void EV_Print( FILE *event_file, const char *fmt, ... )
 	va_end( argptr );
 
 	if( event_file )
-		fprintf( event_file, text );
+		fputs( text, event_file );
 	else
 		EVENT_Printf( text );
 }

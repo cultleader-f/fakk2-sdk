@@ -393,7 +393,7 @@ void CLASS_Print( FILE *class_file, const char *fmt, ... )
 	va_end( argptr );
 
 	if( class_file )
-		fprintf( class_file, text );
+		fputs( text, class_file );
 	else
 		CLASS_DPrintf( text );
 }

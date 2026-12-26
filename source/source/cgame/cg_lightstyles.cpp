@@ -73,7 +73,7 @@ qboolean CG_LightStyleColor( int style, int realtime, float color[4], qboolean c
 
 	time = realtime / 50;
 	frac = ( realtime - ( time * 50.0f )) / 50.0f;
-	memset( color, 0, sizeof( color ));
+	memset( color, 0, sizeof( color[ 0 ] ) * 4 );
 	if(( style < 0 ) || ( style >= ( MAX_LIGHTSTYLES * 2 )))
 	{
 		cgi.DPrintf( "CG_LightStyleColor: style out of range.\n" );

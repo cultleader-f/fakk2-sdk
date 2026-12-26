@@ -9547,7 +9547,7 @@ void Actor::EndMode( void )
 		if( GetActorFlag( ACTOR_FLAG_UPDATE_BOSS_HEALTH ) && max_boss_health )
 		{
 			char bosshealth_string[20];
-			sprintf( bosshealth_string, "%.5f", 0 );
+			sprintf( bosshealth_string, "%.5f", 0.0f );
 			gi.cvar_set( "bosshealth", bosshealth_string );
 		}
 
@@ -10817,7 +10817,7 @@ qboolean Actor::GetClosestTag( str tag_name, int number_of_tags, Vector target, 
 	float    best_dist = -1;
 	qboolean found = false;
 	int      i;
-	char     number[5];
+	char     number[16];
 
 	if( number_of_tags == 1 )
 	{
