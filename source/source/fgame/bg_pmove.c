@@ -725,6 +725,160 @@ float PM_CmdScale( usercmd_t *cmd )
 	return scale;
 }
 
+#define SLIMEJUMP_MIN_DIST   16     // nearest landing spot to look for
+#define SLIMEJUMP_MAX_DIST   112    // farthest landing spot to look for
+#define SLIMEJUMP_DIST_STEP  4
+#define SLIMEJUMP_MIN_HEIGHT 16     // lowest and highest ground to jump onto
+#define SLIMEJUMP_MAX_HEIGHT 128
+#define SLIMEJUMP_INSET      28     // how far past the edge to come to rest
+#define SLIMEJUMP_CLEARANCE  40     // rise this far above the ground, more than STEPSIZE
+                                    // so that she isn't snapped down at the top of the jump
+
+/*
+=============
+PM_SlimeLandingSpot
+
+Is there ground to stand on, dist units ahead? Both the bounding box and the
+player's center have to be over it.
+=============
+*/
+static qboolean PM_SlimeLandingSpot( float dist, float *height )
+{
+	vec3_t  start, end;
+	trace_t trace;
+
+	VectorMA( pm->ps->origin, dist, pml.flat_forward, start );
+	VectorCopy( start, end );
+	start[ 2 ] += SLIMEJUMP_MAX_HEIGHT;
+	end[ 2 ] += SLIMEJUMP_MIN_HEIGHT;
+
+	pm->trace( &trace, start, pm->mins, pm->maxs, end, pm->ps->clientNum, pm->tracemask, qtrue );
+	if( trace.startsolid || trace.allsolid || ( trace.fraction == 1.0f ) || ( trace.plane.normal[ 2 ] < MIN_WALK_NORMAL ))
+	{
+		return qfalse;
+	}
+
+	*height = trace.endpos[ 2 ] - pm->ps->origin[ 2 ];
+
+	// the ground can't be under the slime
+	VectorCopy( trace.endpos, start );
+	start[ 2 ] += 1;
+	if( pm->pointcontents( start, pm->ps->clientNum ) & MASK_WATER )
+	{
+		return qfalse;
+	}
+
+	// the box may only be touching an edge, check below the center
+	VectorCopy( start, end );
+	end[ 2 ] -= STEPSIZE;
+	pm->trace( &trace, start, vec3_origin, vec3_origin, end, pm->ps->clientNum, pm->tracemask, qfalse );
+	if( trace.startsolid || ( trace.fraction == 1.0f ) || ( trace.plane.normal[ 2 ] < MIN_WALK_NORMAL ))
+	{
+		return qfalse;
+	}
+
+	return qtrue;
+}
+
+/*
+=============
+PM_SlimeJumpVelocity
+
+Finds ground ahead and the velocity that carries the player onto it, past the
+edge. Returns qfalse if there is no such ground.
+=============
+*/
+static qboolean PM_SlimeJumpVelocity( vec3_t velocity )
+{
+	vec3_t  up, forward;
+	trace_t trace;
+	float   dist, rest;
+	float   height, h;
+	float   rise, gravity, risegravity;
+	float   wall;
+	float   blockedtime, cleartime, slidetime;
+	float   speed;
+
+	gravity = pm->ps->gravity;
+	if( gravity <= 0 )
+	{
+		return qfalse;
+	}
+
+	// find the nearest ground
+	for( dist = SLIMEJUMP_MIN_DIST; dist <= SLIMEJUMP_MAX_DIST; dist += SLIMEJUMP_DIST_STEP )
+	{
+		if( PM_SlimeLandingSpot( dist, &height ))
+		{
+			break;
+		}
+	}
+	if( dist > SLIMEJUMP_MAX_DIST )
+	{
+		return qfalse;
+	}
+
+	// go past the edge, as far as the ground allows
+	for( rest = dist; rest < dist + SLIMEJUMP_INSET; rest += SLIMEJUMP_DIST_STEP )
+	{
+		if( !PM_SlimeLandingSpot( rest + SLIMEJUMP_DIST_STEP, &h ))
+		{
+			break;
+		}
+		if( h > height )
+		{
+			height = h;
+		}
+	}
+
+	// make sure nothing is in the way, first up and then forward
+	rise = height + SLIMEJUMP_CLEARANCE;
+	VectorCopy( pm->ps->origin, up );
+	up[ 2 ] += rise;
+	pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, up, pm->ps->clientNum, pm->tracemask, qtrue );
+	if( trace.startsolid || ( trace.fraction < 1.0f ))
+	{
+		return qfalse;
+	}
+
+	VectorMA( up, rest, pml.flat_forward, forward );
+	pm->trace( &trace, up, pm->mins, pm->maxs, forward, pm->ps->clientNum, pm->tracemask, qtrue );
+	if( trace.fraction < 1.0f )
+	{
+		return qfalse;
+	}
+
+	// how far she gets before the bank blocks her
+	VectorCopy( pm->ps->origin, up );
+	up[ 2 ] += height - 1;
+	VectorMA( up, rest, pml.flat_forward, forward );
+	pm->trace( &trace, up, pm->mins, pm->maxs, forward, pm->ps->clientNum, pm->tracemask, qtrue );
+	wall = trace.startsolid ? 0 : rest * trace.fraction;
+
+	// PM_WaterJumpMove applies gravity twice on the way up, it is normal on the way down.
+	// SnapVector drops the fraction of the velocity after each move, so at high framerates
+	// she slows down faster than that.
+	risegravity = ceil( 2 * gravity * pml.frametime ) / pml.frametime;
+	velocity[ 2 ] = ceil( sqrt( 2 * risegravity * rise ));
+
+	cleartime = sqrt( 2 * SLIMEJUMP_CLEARANCE / risegravity );
+	blockedtime = velocity[ 2 ] / risegravity - cleartime;          // still below the ground's height
+	cleartime += sqrt( 2 * SLIMEJUMP_CLEARANCE / gravity );         // above it, up and down
+	slidetime = 1.0f / pm_friction;                                 // friction stops her after speed * slidetime
+
+	speed = rest / ( blockedtime + cleartime + slidetime );
+	if( speed * blockedtime > wall )
+	{
+		// she'll be waiting against the bank until she is above it
+		speed = ( rest - wall ) / ( cleartime + slidetime );
+	}
+
+	velocity[ 0 ] = pml.flat_forward[ 0 ] * speed;
+	velocity[ 1 ] = pml.flat_forward[ 1 ] * speed;
+
+	return qtrue;
+}
+
 /*
 =============
 PM_CheckWaterJump
@@ -767,8 +921,12 @@ qboolean PM_CheckWaterJump( void )
 	}
 
 	// jump out of water
-	VectorScale( pml.flat_forward, 150, pm->ps->velocity );
-	pm->ps->velocity[ 2 ] = 600;
+	// slime is deadly, so aim for ground she can stand on, if there is any
+	if( !( pm->watertype & CONTENTS_SLIME ) || !PM_SlimeJumpVelocity( pm->ps->velocity ))
+	{
+		VectorScale( pml.flat_forward, 150, pm->ps->velocity );
+		pm->ps->velocity[ 2 ] = 600;
+	}
 
 	pm->ps->pm_flags |= PMF_TIME_WATERJUMP;
 	pm->ps->pm_time = 2000;
