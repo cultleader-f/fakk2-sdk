@@ -169,6 +169,7 @@ cvar_t *g_crosshair_maxscale;
 cvar_t *g_debugtargets;
 cvar_t *g_debugdamage;
 cvar_t *g_logstats;
+cvar_t *g_climboverhang;
 
 void CVAR_Init( void )
 {
@@ -233,6 +234,9 @@ void CVAR_Init( void )
 	g_debugtargets = gi.cvar( "g_debugtargets", "0", 0 );
 	g_debugdamage = gi.cvar( "g_debugdamage", "0", 0 );
 	g_logstats = gi.cvar( "g_logstats", "0", 0 );
+
+	// lets the player climb a ledge that leans out over them
+	g_climboverhang = gi.cvar( "g_climboverhang", "1", CVAR_ARCHIVE );
 
 	csys_posx = gi.cvar( "csys_posx", "0", 0 );
 	csys_posy = gi.cvar( "csys_posy", "0", 0 );

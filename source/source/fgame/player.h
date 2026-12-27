@@ -854,6 +854,7 @@ private:
 	int                      pm_lastruntime; // the last runtime before Pmove
 
 	float                    animheight;
+	float                    climb_ledgeheight;                  // ledge being climbed from under a lip, not archived
 
 	Vector                   yaw_forward;
 	Vector                   yaw_left;
@@ -1030,6 +1031,7 @@ public:
 	void StartPipeCrawl( void );
 	void StartMonkeyBars( void );
 	void StartStepUp( void );
+	qboolean FindOverhangClimb( const Vector &wallpos, const Vector &normal, const Vector &delta, Vector *startpos );
 	void RopeGrab( void );
 	void RopeRelease( void );
 	void StartPickup( void );

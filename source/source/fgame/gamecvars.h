@@ -135,6 +135,7 @@ extern cvar_t *g_debugtargets;
 extern cvar_t *g_debugdamage;
 extern cvar_t *s_debugmusic;
 extern cvar_t *g_logstats;
+extern cvar_t *g_climboverhang;
 
 void CVAR_Init( void );
 

@@ -3923,6 +3923,7 @@ Player::Player()
 	crouch_flag = qfalse;
 	ledgeheight_left = 0;
 	ledgeheight_right = 0;
+	climb_ledgeheight = MIN_Z;
 	monkeybar_left = 0;
 	monkeybar_right = 0;
 	monkeybar_dir = 0;
@@ -6138,20 +6139,114 @@ void Player::StartMonkeyBars( void )
 	}
 }
 
+/*
+==============
+FindOverhangClimb
+
+When a wall leans out over the player, standing against it leaves the lip of the ledge above their
+head and the climb is blocked. Finds the place to climb from instead: far enough back for the body
+to go straight up past the lip. Only succeeds if the climb would otherwise be blocked and the whole
+way up is free, so that every other climb is left alone.
+==============
+*/
+#define OVERHANG_MAX_BACKOFF 24.0f
+
+qboolean Player::FindOverhangClimb( const Vector &wallpos, const Vector &normal, const Vector &delta, Vector *startpos )
+{
+	trace_t trace;
+	Vector  start;
+	Vector  top;
+	Vector  end;
+	Vector  forward( -normal.x, -normal.y, 0 );
+	float   lean;
+	float   backoff;
+
+	lean = forward.length();
+	if(( normal.z >= 0 ) || ( lean < 0.1f ) || ( ledgeheight_left <= MIN_Z ) || ( ledgeheight_right <= MIN_Z ))
+	{
+		return qfalse;
+	}
+	forward.normalize();
+
+	top = wallpos;
+	top.z = max( ledgeheight_left, ledgeheight_right ) + 1.0f;
+
+	// nothing to do if the player can rise from where the climb normally starts
+	trace = G_Trace( wallpos, mins, maxs, top, this, MASK_PLAYERSOLID, true, "FindOverhangClimb" );
+	if( trace.fraction == 1.0f )
+	{
+		return qfalse;
+	}
+
+	// how far the wall comes out on the way up to the ledge, and a little more so that it's not scraped
+	backoff = ( top.z - wallpos.z ) * -normal.z / lean + 0.5f;
+	if( backoff > OVERHANG_MAX_BACKOFF )
+	{
+		return qfalse;
+	}
+
+	start = wallpos - forward * backoff;
+	trace = G_Trace( wallpos, mins, maxs, start, this, MASK_PLAYERSOLID, true, "FindOverhangClimb" );
+	if( trace.startsolid || ( trace.fraction < 1.0f ))
+	{
+		return qfalse;
+	}
+
+	// up past the lip
+	top.x = start.x;
+	top.y = start.y;
+	trace = G_Trace( start, mins, maxs, top, this, MASK_PLAYERSOLID, true, "FindOverhangClimb" );
+	if( trace.fraction < 1.0f )
+	{
+		return qfalse;
+	}
+
+	// forward onto the ledge
+	end = top + forward * delta.x;
+	trace = G_Trace( top, mins, maxs, end, this, MASK_PLAYERSOLID, true, "FindOverhangClimb" );
+	if( trace.fraction < 1.0f )
+	{
+		return qfalse;
+	}
+
+	// and there must be ground to stand on
+	top = end;
+	end.z -= STEPSIZE;
+	trace = G_Trace( top, mins, maxs, end, this, MASK_PLAYERSOLID, true, "FindOverhangClimb" );
+	if(( trace.fraction == 1.0f ) || ( trace.plane.normal[ 2 ] < MIN_WALK_NORMAL ))
+	{
+		return qfalse;
+	}
+
+	*startpos = start;
+
+	return qtrue;
+}
+
 void Player::StartStepUp( void )
 {
 	Vector  delta;
 	Vector  end( origin + yaw_forward * 24.0f );
+	Vector  startpos;
 	trace_t trace;
 
 	gi.Anim_Delta( edict->s.modelindex, edict->s.anim & ANIM_MASK, delta );
 	animheight = delta.z + origin.z;
+	climb_ledgeheight = MIN_Z;
 
 	trace = G_Trace( origin, mins, maxs, end, this, MASK_DEADSOLID, true, "StartStepUp" );
+	startpos = trace.endpos;
+
+	if( g_climboverhang->integer && !trace.startsolid && ( trace.fraction < 1.0f )
+	    && FindOverhangClimb( trace.endpos, trace.plane.normal, delta, &startpos ))
+	{
+		// the hands no longer reach the ledge from here, so remember its height for StepUp
+		climb_ledgeheight = max( ledgeheight_left, ledgeheight_right );
+	}
 
 	v_angle.y = vectoyaw( trace.plane.normal ) - 180;
 	SetViewAngles( v_angle );
-	setOrigin( trace.endpos );
+	setOrigin( startpos );
 }
 
 void Player::StepUp( Event *ev )
@@ -6160,6 +6255,12 @@ void Player::StepUp( Event *ev )
 	trace_t trace;
 
 	ledgeheight = max( ledgeheight_left, ledgeheight_right );
+	if( climb_ledgeheight > MIN_Z )
+	{
+		ledgeheight = climb_ledgeheight;
+		climb_ledgeheight = MIN_Z;
+	}
+
 	if( ledgeheight > animheight )
 	{
 		Vector end( origin );
