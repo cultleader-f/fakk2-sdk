@@ -98,11 +98,11 @@
       <LinkDLL>true</LinkDLL>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Console</SubSystem>
-      <OutputFile>../Release/fgamex86.dll</OutputFile>
-      <ImportLibrary>.\./Release\fgamex86.lib</ImportLibrary>
+      <OutputFile>../Release/gamex86.dll</OutputFile>
+      <ImportLibrary>.\./Release\gamex86.lib</ImportLibrary>
       <AdditionalDependencies>winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ModuleDefinitionFile>.\game.def</ModuleDefinitionFile>
-      <ProgramDatabaseFile>$(OutDir)$(TargetName)x86.pdb</ProgramDatabaseFile>
+      <ProgramDatabaseFile>$(OutDir)gamex86.pdb</ProgramDatabaseFile>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
@@ -143,11 +143,11 @@
       <LinkDLL>true</LinkDLL>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Console</SubSystem>
-      <OutputFile>../Debug/fgamex86.dll</OutputFile>
-      <ImportLibrary>.\../Debug\fgamex86.lib</ImportLibrary>
+      <OutputFile>../Debug/gamex86.dll</OutputFile>
+      <ImportLibrary>.\../Debug\gamex86.lib</ImportLibrary>
       <AdditionalDependencies>winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <ModuleDefinitionFile>.\game.def</ModuleDefinitionFile>
-      <ProgramDatabaseFile>$(OutDir)$(TargetName)x86.pdb</ProgramDatabaseFile>
+      <ProgramDatabaseFile>$(OutDir)gamex86.pdb</ProgramDatabaseFile>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Template|Win32'">
@@ -156,7 +156,7 @@
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;</PreprocessorDefinitions>
     </ClCompile>
     <Link>
-      <ProgramDatabaseFile>$(OutDir)$(TargetName)x86.pdb</ProgramDatabaseFile>
+      <ProgramDatabaseFile>$(OutDir)gamex86.pdb</ProgramDatabaseFile>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>

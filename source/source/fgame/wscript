@@ -17,7 +17,7 @@ def build(bld):
 	source = bld.path.ant_glob('*.cpp *.c', excl=excluded_files)
 	source += bld.path.parent.ant_glob('qcommon/*.cpp')
 
-	bld.shlib(target = 'fgame',
+	bld.shlib(target = 'game',
 		source = source,
 		name = 'fgame',
 		defines = 'GAME_DLL FGAME_EXPORTS',
