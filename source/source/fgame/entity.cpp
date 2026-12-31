@@ -3488,7 +3488,7 @@ void Entity::Effects( Event *ev )
 		//
 		if( !stricmp( flag, "everyframe" ))
 			mask = EF_EVERYFRAME;
-		if( !stricmp( flag, "antisbjuice" ))
+		else if( !stricmp( flag, "antisbjuice" ))
 			mask = EF_ANTISBJUICE;
 		else
 		{
